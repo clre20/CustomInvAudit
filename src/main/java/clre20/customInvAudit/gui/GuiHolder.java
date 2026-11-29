@@ -127,6 +127,10 @@ public abstract class GuiHolder implements InventoryHolder {
         if (a != null) a.accept(p);
     }
 
+    /** MONITOR 階段（其他插件都處理完後）；預設不做事。 */
+    public void onClickMonitor(InventoryClickEvent e, Player p) {
+    }
+
     public void onDrag(InventoryDragEvent e, Player p) {
         for (int raw : e.getRawSlots()) {
             if (raw < inventory.getSize()) {

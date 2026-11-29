@@ -20,7 +20,8 @@ import java.util.UUID;
  * - 物品格：照原版拿放（含拖拉、Shift），下一 tick 只把「有變動的格子」寫回目標
  * - 每次點擊前先從目標拉一次最新內容，降低與目標同時操作造成的衝突
  * - 功能按鈕：只吃左鍵
- * - 提示格：空的格子可以顯示本插件的提示物品（{@link #placeholder}），點它時由這裡模擬放入，提示物品不會被拿走
+ * - 提示格：空的格子可以顯示本插件的提示物品（{@link #placeholder}），點它時由這裡模擬放入，提示物品不會被拿走。
+ *   模擬放入在 MONITOR 才執行，而且只在其他插件（例如 Item-lock）沒有取消這次點擊時才放入。
  */
 public abstract class MirrorGui extends GuiHolder {
 
@@ -30,6 +31,8 @@ public abstract class MirrorGui extends GuiHolder {
     private final Map<Integer, Integer> indexOf = new HashMap<>();
     private final ItemStack[] snapshot;
     private boolean pushScheduled;
+    /** 等到 MONITOR 才處理的提示格點擊（介面格子編號，-1 = 沒有）。 */
+    private int pendingPlaceholderClick = -1;
 
     protected MirrorGui(CustomInvAudit plugin, UUID viewer, SlotSource source, int[] slotOf) {
         super(plugin, viewer);
@@ -174,8 +177,8 @@ public abstract class MirrorGui extends GuiHolder {
             }
             if (!pushScheduled) pull();
             if (isGuiItem(inventory.getItem(e.getRawSlot()))) {
-                e.setCancelled(true);
-                if (placeIntoEmpty(e, p)) schedulePush(p);
+                // 先不取消：讓其他插件看到這次「放入」並決定是否阻擋，MONITOR 再模擬
+                pendingPlaceholderClick = e.getRawSlot();
                 return;
             }
             schedulePush(p);
@@ -194,6 +197,18 @@ public abstract class MirrorGui extends GuiHolder {
             if (!pushScheduled) pull();
             schedulePush(p);
         }
+    }
+
+    /** MONITOR：處理提示格點擊。一律取消原版動作（提示物品不能被拿走），沒被其他插件擋下才模擬放入。 */
+    @Override
+    public void onClickMonitor(InventoryClickEvent e, Player p) {
+        int slot = pendingPlaceholderClick;
+        pendingPlaceholderClick = -1;
+        if (slot < 0 || slot != e.getRawSlot() || e.getClickedInventory() != inventory) return;
+        boolean blocked = e.isCancelled();
+        e.setCancelled(true);
+        if (blocked || !canModify(p) || !source.valid() || !isGuiItem(inventory.getItem(slot))) return;
+        if (placeIntoEmpty(e, p)) schedulePush(p);
     }
 
     /**

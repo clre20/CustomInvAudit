@@ -29,6 +29,13 @@ public final class GuiListener implements Listener {
         gui.onClick(e, p);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClickMonitor(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof GuiHolder gui)) return;
+        if (!(e.getWhoClicked() instanceof Player p) || !p.getUniqueId().equals(gui.viewer())) return;
+        gui.onClickMonitor(e, p);
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDrag(InventoryDragEvent e) {
         if (!(e.getView().getTopInventory().getHolder(false) instanceof GuiHolder gui)) return;
