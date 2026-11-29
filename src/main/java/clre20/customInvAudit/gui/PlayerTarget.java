@@ -90,7 +90,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setHealth(Math.min(v, maxHealth()));
                     else if (data != null) data.setHealth(v);
-                }));
+                }).withDefault(this::maxHealth));
         if (data == null) {
             list.add(new NumberField("field.max-health", Material.GOLDEN_APPLE, false, 1, () -> 1024, 1, 10,
                     () -> {
@@ -103,6 +103,10 @@ public final class PlayerTarget {
                         AttributeInstance a = p == null ? null : p.getAttribute(Attribute.MAX_HEALTH);
                         if (a != null) a.setBaseValue(v);
                         if (p != null && p.getHealth() > maxHealth()) p.setHealth(maxHealth());
+                    }).withDefault(() -> {
+                        Player p = online();
+                        AttributeInstance a = p == null ? null : p.getAttribute(Attribute.MAX_HEALTH);
+                        return a == null ? 20 : a.getDefaultValue();
                     }));
         }
         list.add(new NumberField("field.food", Material.COOKED_BEEF, true, 0, () -> 20, 1, 5,
@@ -115,7 +119,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setFoodLevel((int) v);
                     else if (data != null) data.setFoodLevel((int) v);
-                }));
+                }).withDefault(() -> 20));
         list.add(new NumberField("field.saturation", Material.GOLDEN_CARROT, false, 0, () -> 20, 1, 5,
                 () -> {
                     Player p = online();
@@ -126,7 +130,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setSaturation((float) v);
                     else if (data != null) data.setSaturation(v);
-                }));
+                }).withDefault(() -> 5));
         list.add(new NumberField("field.exhaustion", Material.ROTTEN_FLESH, false, 0, () -> 4, 0.1, 1,
                 () -> {
                     Player p = online();
@@ -137,7 +141,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setExhaustion((float) v);
                     else if (data != null) data.setExhaustion(v);
-                }));
+                }).withDefault(() -> 0));
         list.add(new NumberField("field.xp-level", Material.EXPERIENCE_BOTTLE, true, 0, () -> 100000, 1, 10,
                 () -> {
                     Player p = online();
@@ -148,7 +152,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setLevel((int) v);
                     else if (data != null) data.setXpLevel((int) v);
-                }));
+                }).withDefault(() -> 0));
         list.add(new NumberField("field.xp-progress", Material.LIME_DYE, false, 0, () -> 0.99, 0.01, 0.1,
                 () -> {
                     Player p = online();
@@ -159,7 +163,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.setExp((float) v);
                     else if (data != null) data.setXpProgress(v);
-                }));
+                }).withDefault(() -> 0));
         list.add(new NumberField("field.selected-slot", Material.CLOCK, true, 1, () -> 9, 1, 4,
                 () -> {
                     Player p = online();
@@ -170,7 +174,7 @@ public final class PlayerTarget {
                     Player p = online();
                     if (p != null) p.getInventory().setHeldItemSlot((int) v - 1);
                     else if (data != null) data.setSelectedSlot((int) v - 1);
-                }));
+                }).withDefault(() -> 1));
         return list;
     }
 

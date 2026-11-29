@@ -33,6 +33,7 @@ public final class CustomInvAudit extends JavaPlugin {
     private final Set<String> knownNames = ConcurrentHashMap.newKeySet();
     private ExecutorService io;
     private GuiManager guis;
+    private clre20.customInvAudit.gui.NumberInput numberInput;
     private OfflineDataManager offline;
     private AuditLogger audit;
     private UpdateChecker updates;
@@ -52,6 +53,7 @@ public final class CustomInvAudit extends JavaPlugin {
         messages.load(this);
 
         guis = new GuiManager(this);
+        numberInput = new clre20.customInvAudit.gui.NumberInput(this);
         offline = new OfflineDataManager(this);
         audit = new AuditLogger(this);
         updates = new UpdateChecker(this);
@@ -64,6 +66,7 @@ public final class CustomInvAudit extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
+        getServer().getPluginManager().registerEvents(numberInput, this);
 
         audit.start();
         loadNamesIfNeeded();
@@ -80,6 +83,7 @@ public final class CustomInvAudit extends JavaPlugin {
     @Override
     public void onDisable() {
         if (guis != null) guis.shutdown();
+        if (numberInput != null) numberInput.shutdown();
         if (offline != null) offline.shutdown();
         if (audit != null) audit.shutdown();
         if (io != null) {
@@ -165,6 +169,10 @@ public final class CustomInvAudit extends JavaPlugin {
 
     public ExecutorService io() {
         return io;
+    }
+
+    public clre20.customInvAudit.gui.NumberInput numberInput() {
+        return numberInput;
     }
 
     public GuiManager guis() {

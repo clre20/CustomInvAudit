@@ -17,6 +17,8 @@ public final class PluginConfig {
     public boolean notifyOnJoin = true;
     public int refreshIntervalTicks = 10;
     public int entityTargetDistance = 8;
+    public int inputTimeoutSeconds = 30;
+    public boolean slotPlaceholders = true;
     public boolean tabOffline = false;
     public int tabMaxResults = 50;
     public boolean offlineEnabled = true;
@@ -35,6 +37,8 @@ public final class PluginConfig {
         notifyOnJoin = c.getBoolean("update-checker.notify-on-join", true);
         refreshIntervalTicks = clamp(c.getInt("gui.refresh-interval-ticks", 10), 5, 200);
         entityTargetDistance = clamp(c.getInt("gui.entity-target-distance", 8), 1, 32);
+        inputTimeoutSeconds = clamp(c.getInt("gui.input-timeout-seconds", 30), 5, 300);
+        slotPlaceholders = c.getBoolean("gui.slot-placeholders", true);
         tabOffline = c.getBoolean("tab-complete.offline-players", false);
         tabMaxResults = clamp(c.getInt("tab-complete.max-results", 50), 1, 500);
         offlineEnabled = c.getBoolean("offline.enabled", true);

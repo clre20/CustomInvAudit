@@ -128,6 +128,10 @@ public final class EntityGui extends MirrorGui {
                         if (a == null) return;
                         a.setBaseValue(v);
                         if (e.getHealth() > a.getValue()) e.setHealth(a.getValue());
+                    }).withDefault(() -> {
+                        LivingEntity e = src().entity();
+                        AttributeInstance a = e == null ? null : e.getAttribute(Attribute.MAX_HEALTH);
+                        return a == null ? 20 : a.getDefaultValue();
                     });
         }
         return new NumberField("field.health", Material.RED_DYE, false, 0.5, () -> {
@@ -144,6 +148,10 @@ public final class EntityGui extends MirrorGui {
                     if (e == null) return;
                     AttributeInstance a = e.getAttribute(Attribute.MAX_HEALTH);
                     e.setHealth(Math.min(v, a == null ? v : a.getValue()));
+                }).withDefault(() -> {
+                    LivingEntity e = src().entity();
+                    AttributeInstance a = e == null ? null : e.getAttribute(Attribute.MAX_HEALTH);
+                    return a == null ? 20 : a.getValue();
                 });
     }
 

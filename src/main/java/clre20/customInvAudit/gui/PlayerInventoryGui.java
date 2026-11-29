@@ -17,27 +17,48 @@ import java.util.UUID;
 
 /**
  * 玩家背包（54 格）：
- * 0~26 背包、27~35 快捷欄、36 頭盔 37 胸甲 38 護腿 39 靴子 40 副手、41 說明；
+ * 0~26 背包、27~35 快捷欄、36 頭盔 37 胸甲 38 護腿 39 靴子、40 分隔、41 副手、42~43 分隔、44 說明；
  * 最下排為功能按鈕。
+ * 空的快捷欄、裝備欄、副手顯示不同顏色的提示格（config 的 gui.slot-placeholders），背包空格保持空白，一眼就能分出欄位。
  */
 public final class PlayerInventoryGui extends MirrorGui {
 
     private static final int[] LAYOUT = new int[41];
+    private static final String[] EQUIPMENT = {"helmet", "chestplate", "leggings", "boots", "offhand"};
 
     static {
         for (int i = 0; i < 9; i++) LAYOUT[i] = 27 + i;
         for (int i = 9; i < 36; i++) LAYOUT[i] = i - 9;
-        for (int i = 36; i < 41; i++) LAYOUT[i] = i;
+        for (int i = 36; i < 40; i++) LAYOUT[i] = i;
+        LAYOUT[40] = 41;
     }
 
     private final PlayerTarget target;
     private boolean dropMode;
+    /** 提示格（來源索引 → 物品），null = 該格不顯示提示。 */
+    private final ItemStack[] placeholders = new ItemStack[41];
 
     public PlayerInventoryGui(CustomInvAudit plugin, UUID viewer, PlayerTarget target) {
         super(plugin, viewer, source(target), LAYOUT);
         this.target = target;
         create(6, plugin.messages().text(target.offline() ? "inventory.title-offline" : "inventory.title",
                 "player", target.name));
+        if (plugin.config().slotPlaceholders) {
+            for (int i = 0; i < 9; i++) {
+                placeholders[i] = item(Material.YELLOW_STAINED_GLASS_PANE, "inventory.slot-hotbar", "inventory.slot-lore",
+                        "n", i + 1);
+            }
+            for (int i = 36; i < 41; i++) {
+                placeholders[i] = item(i == 40 ? Material.ORANGE_STAINED_GLASS_PANE : Material.LIGHT_BLUE_STAINED_GLASS_PANE,
+                        "inventory.slot-" + EQUIPMENT[i - 36], "inventory.slot-lore");
+            }
+        }
+    }
+
+    @Override
+    protected ItemStack placeholder(int index) {
+        ItemStack p = index >= 0 && index < placeholders.length ? placeholders[index] : null;
+        return p == null ? null : p.clone();
     }
 
     private static SlotSource source(PlayerTarget t) {
@@ -78,8 +99,11 @@ public final class PlayerInventoryGui extends MirrorGui {
 
     @Override
     protected void renderButtons() {
-        button(41, item(Material.OAK_SIGN, "inventory.help-name", "inventory.help-lore"), null);
-        for (int s = 42; s <= 44; s++) inventory.setItem(s, filler());
+        ItemStack divider = item(Material.BLACK_STAINED_GLASS_PANE, "inventory.divider", null);
+        inventory.setItem(40, divider);
+        inventory.setItem(42, divider.clone());
+        inventory.setItem(43, divider.clone());
+        button(44, item(Material.OAK_SIGN, "inventory.help-name", "inventory.help-lore"), null);
 
         button(45, item(Material.APPLE, "inventory.stats-name", "inventory.stats-lore"),
                 p -> openLater(p, PlayerMenus.statsMenu(plugin, p, this, target)));

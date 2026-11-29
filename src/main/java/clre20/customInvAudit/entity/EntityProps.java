@@ -269,9 +269,9 @@ public final class EntityProps {
             list.add(choice("villager-type", "villager-type", Material.GRASS_BLOCK, registry(RegistryKey.VILLAGER_TYPE),
                     le -> ((Villager) le).getVillagerType(), (le, v) -> ((Villager) le).setVillagerType(v), null));
             list.add(number(intField("villager-level", Material.EXPERIENCE_BOTTLE, 1, 5, 1, 1,
-                    le -> ((Villager) le).getVillagerLevel(), (le, v) -> ((Villager) le).setVillagerLevel(v))));
+                    le -> ((Villager) le).getVillagerLevel(), (le, v) -> ((Villager) le).setVillagerLevel(v)).withDefault(() -> 1)));
             list.add(number(intField("villager-experience", Material.EMERALD, 0, 250, 1, 10,
-                    le -> ((Villager) le).getVillagerExperience(), (le, v) -> ((Villager) le).setVillagerExperience(v))));
+                    le -> ((Villager) le).getVillagerExperience(), (le, v) -> ((Villager) le).setVillagerExperience(v)).withDefault(() -> 0)));
             list.add(action("villager-restock", Material.BARREL, (p, le) -> ((Villager) le).restock()));
         }
         if (e instanceof ZombieVillager) {
@@ -361,9 +361,9 @@ public final class EntityProps {
             list.add(toggle("creeper-powered", Material.CREEPER_HEAD, le -> ((Creeper) le).isPowered(),
                     (le, v) -> ((Creeper) le).setPowered(v)));
             list.add(number(intField("creeper-radius", Material.TNT, 0, 10, 1, 3,
-                    le -> ((Creeper) le).getExplosionRadius(), (le, v) -> ((Creeper) le).setExplosionRadius(v))));
+                    le -> ((Creeper) le).getExplosionRadius(), (le, v) -> ((Creeper) le).setExplosionRadius(v)).withDefault(() -> 3)));
             list.add(number(intField("creeper-fuse", Material.FLINT_AND_STEEL, 1, 200, 5, 20,
-                    le -> ((Creeper) le).getMaxFuseTicks(), (le, v) -> ((Creeper) le).setMaxFuseTicks(v))));
+                    le -> ((Creeper) le).getMaxFuseTicks(), (le, v) -> ((Creeper) le).setMaxFuseTicks(v)).withDefault(() -> 30)));
         }
         if (e instanceof Goat) {
             list.add(toggle("goat-screaming", Material.GOAT_HORN, le -> ((Goat) le).isScreaming(), (le, v) -> ((Goat) le).setScreaming(v)));
@@ -385,7 +385,7 @@ public final class EntityProps {
             list.add(toggle("bee-nectar", Material.HONEYCOMB, le -> ((Bee) le).hasNectar(), (le, v) -> ((Bee) le).setHasNectar(v)));
             list.add(toggle("bee-stung", Material.IRON_SWORD, le -> ((Bee) le).hasStung(), (le, v) -> ((Bee) le).setHasStung(v)));
             list.add(number(intField("bee-anger", Material.BLAZE_POWDER, 0, 2400, 20, 200,
-                    le -> ((Bee) le).getAnger(), (le, v) -> ((Bee) le).setAnger(v))));
+                    le -> ((Bee) le).getAnger(), (le, v) -> ((Bee) le).setAnger(v)).withDefault(() -> 0)));
             list.add(info("bee-hive", Material.BEEHIVE, le -> {
                 Location h = ((Bee) le).getHive();
                 return new Object[]{"location", h == null ? msg.raw("property.no-hive")

@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * 數值修改子選單（只吃左鍵）：-大、-小、目前值、+小、+大、設為最小、設為最大。
+ * 數值修改子選單（只吃左鍵）：-大、-小、目前值、+小、+大、設為最小、直接輸入、設為最大、恢復預設值。
  */
 public final class NumberEditorGui extends SubGui {
 
@@ -39,11 +39,62 @@ public final class NumberEditorGui extends SubGui {
         stepButton(11, -field.small());
         stepButton(15, field.small());
         stepButton(16, field.big());
-        button(21, item(Material.REDSTONE, "number.set-min", null, "value", min), p -> apply(p, field.min()));
-        button(23, item(Material.GLOWSTONE_DUST, "number.set-max", null, "value", max),
+        button(20, item(Material.REDSTONE, "number.set-min", null, "value", min), p -> apply(p, field.min()));
+        button(22, item(Material.WRITABLE_BOOK, "number.input-name", "number.input-lore", "min", min, "max", max), p -> {
+            if (!canEdit.test(p)) {
+                msg.send(p, "gui.no-permission-modify");
+                return;
+            }
+            plugin.numberInput().begin(p, this);
+        });
+        button(24, item(Material.GLOWSTONE_DUST, "number.set-max", null, "value", max),
                 p -> apply(p, field.max().getAsDouble()));
+        if (field.defaults() != null) {
+            String def = field.format(field.clamp(field.defaults().getAsDouble()));
+            button(26, item(Material.NETHER_STAR, "number.reset-name", "number.reset-lore", "value", def),
+                    p -> apply(p, field.defaults().getAsDouble()));
+        } else {
+            inventory.setItem(26, null);
+        }
         backButton(18);
         fillEmpty(0, inventory.getSize());
+    }
+
+    /** 直接輸入的提示訊息。 */
+    void sendPrompt(Player p, int seconds, String cancelWord) {
+        msg.send(p, "number.input-prompt", "name", Messages.toPlain(msg.text(field.nameKey())),
+                "min", field.format(field.min()), "max", field.format(field.max().getAsDouble()),
+                "seconds", seconds, "cancel", cancelWord);
+    }
+
+    /** 主執行緒：收到聊天室輸入的值，套用後重新開啟這個介面。 */
+    void fromInput(Player p, String text, boolean cancelled) {
+        if (field.getter().get() == null || !valid.getAsBoolean()) {
+            msg.send(p, "gui.target-gone");
+            return;
+        }
+        if (!cancelled) {
+            Double v = parse(text);
+            if (v == null) {
+                msg.send(p, "number.input-invalid", "input", text);
+            } else {
+                double c = field.clamp(v);
+                if (c != v) msg.send(p, "number.input-clamped", "input", text, "value", field.format(c));
+                apply(p, c);
+            }
+        }
+        plugin.guis().open(p, this);
+    }
+
+    private static Double parse(String text) {
+        String t = text.replace(",", "").replace("，", "").trim();
+        if (t.isEmpty() || t.length() > 32) return null;
+        try {
+            double v = Double.parseDouble(t);
+            return Double.isFinite(v) ? v : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private void stepButton(int slot, double step) {

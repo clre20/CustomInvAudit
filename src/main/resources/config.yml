@@ -15,6 +15,10 @@ gui:
   refresh-interval-ticks: 10
   # /ca entity 不填 UUID 時，抓準心指著的生物的最遠距離（格，1~32）
   entity-target-distance: 8
+  # 數值「直接輸入」時，在聊天室輸入的等待秒數（5~300）
+  input-timeout-seconds: 30
+  # 玩家背包介面：空的快捷欄、裝備欄、副手顯示不同顏色的提示格，方便區分欄位
+  slot-placeholders: true
 
 tab-complete:
   # /ca inv、/ca ec 補全時是否列出離線玩家

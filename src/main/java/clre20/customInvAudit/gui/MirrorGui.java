@@ -5,6 +5,7 @@ import clre20.customInvAudit.source.SlotSource;
 import clre20.customInvAudit.util.Items;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -19,6 +20,7 @@ import java.util.UUID;
  * - 物品格：照原版拿放（含拖拉、Shift），下一 tick 只把「有變動的格子」寫回目標
  * - 每次點擊前先從目標拉一次最新內容，降低與目標同時操作造成的衝突
  * - 功能按鈕：只吃左鍵
+ * - 提示格：空的格子可以顯示本插件的提示物品（{@link #placeholder}），點它時由這裡模擬放入，提示物品不會被拿走
  */
 public abstract class MirrorGui extends GuiHolder {
 
@@ -48,6 +50,27 @@ public abstract class MirrorGui extends GuiHolder {
     /** 重畫按鈕（不含物品格）。 */
     protected abstract void renderButtons();
 
+    /** 來源格子是空的時顯示的提示物品（回傳複本）；null = 不顯示。 */
+    protected ItemStack placeholder(int index) {
+        return null;
+    }
+
+    /** 本插件的介面物品（提示格）；目標身上的物品不會有這個標籤。 */
+    private static boolean isGuiItem(ItemStack item) {
+        return !Items.isEmpty(item) && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(Items.guiKey());
+    }
+
+    /** 介面格子實際代表的物品（提示格視為空）。 */
+    private ItemStack shown(int slot) {
+        ItemStack raw = inventory.getItem(slot);
+        return isGuiItem(raw) ? null : raw;
+    }
+
+    private ItemStack display(int index, ItemStack item) {
+        return Items.isEmpty(item) ? placeholder(index) : item;
+    }
+
     @Override
     public final void render() {
         renderButtons();
@@ -67,9 +90,11 @@ public abstract class MirrorGui extends GuiHolder {
             int slot = slotOf[i];
             if (slot < 0) continue;
             ItemStack cur = source.get(i);
-            if (!Items.same(cur, snapshot[i]) || !Items.same(inventory.getItem(slot), snapshot[i])) {
+            ItemStack raw = inventory.getItem(slot);
+            boolean placeholderMissing = Items.isEmpty(cur) && Items.isEmpty(raw) && placeholder(i) != null;
+            if (!Items.same(cur, snapshot[i]) || !Items.same(shown(slot), snapshot[i]) || placeholderMissing) {
                 ItemStack c = Items.copy(cur);
-                inventory.setItem(slot, c);
+                inventory.setItem(slot, display(i, c));
                 snapshot[i] = Items.copy(c);
             }
         }
@@ -86,12 +111,12 @@ public abstract class MirrorGui extends GuiHolder {
         for (int i = 0; i < slotOf.length; i++) {
             int slot = slotOf[i];
             if (slot < 0) continue;
-            ItemStack now = inventory.getItem(slot);
+            ItemStack now = shown(slot);
             if (Items.same(now, snapshot[i])) continue;
             ItemStack before = snapshot[i];
             ItemStack leftover = source.set(i, Items.copy(now));
             ItemStack actual = Items.copy(source.get(i));
-            inventory.setItem(slot, Items.copy(actual));
+            inventory.setItem(slot, display(i, Items.copy(actual)));
             snapshot[i] = actual;
             if (leftover != null && !leftover.isEmpty()) giveBack(actor, leftover);
             plugin.audit().itemChange(actor, targetLabel(), source.slotName(i), before, actual);
@@ -148,6 +173,11 @@ public abstract class MirrorGui extends GuiHolder {
                 return;
             }
             if (!pushScheduled) pull();
+            if (isGuiItem(inventory.getItem(e.getRawSlot()))) {
+                e.setCancelled(true);
+                if (placeIntoEmpty(e, p)) schedulePush(p);
+                return;
+            }
             schedulePush(p);
             return;
         }
@@ -166,13 +196,46 @@ public abstract class MirrorGui extends GuiHolder {
         }
     }
 
+    /**
+     * 點在提示格上：模擬原版放入（左鍵整組、右鍵一個、數字鍵放入快捷欄的物品）。其他操作一律忽略。
+     *
+     * @return 是否有放入物品
+     */
+    private boolean placeIntoEmpty(InventoryClickEvent e, Player p) {
+        int raw = e.getRawSlot();
+        ItemStack placed = null;
+        ClickType click = e.getClick();
+        if (click == ClickType.LEFT || click == ClickType.RIGHT) {
+            ItemStack cursor = e.getView().getCursor();
+            if (Items.isEmpty(cursor)) return false;
+            if (click == ClickType.LEFT) {
+                placed = cursor.clone();
+                e.getView().setCursor(null);
+            } else {
+                placed = cursor.asOne();
+                ItemStack rest = cursor.clone();
+                rest.setAmount(cursor.getAmount() - 1);
+                e.getView().setCursor(rest.getAmount() > 0 ? rest : null);
+            }
+        } else if (click == ClickType.NUMBER_KEY) {
+            int button = e.getHotbarButton();
+            ItemStack hb = button < 0 ? null : p.getInventory().getItem(button);
+            if (Items.isEmpty(hb)) return false;
+            placed = hb.clone();
+            p.getInventory().setItem(button, null);
+        }
+        if (placed == null) return false;
+        inventory.setItem(raw, placed);
+        return true;
+    }
+
     @Override
     public void onDrag(InventoryDragEvent e, Player p) {
         boolean touchesTop = false;
         for (int raw : e.getRawSlots()) {
             if (raw >= inventory.getSize()) continue;
             touchesTop = true;
-            if (!isMirrorSlot(raw)) {
+            if (!isMirrorSlot(raw) || isGuiItem(inventory.getItem(raw))) {
                 e.setCancelled(true);
                 return;
             }
