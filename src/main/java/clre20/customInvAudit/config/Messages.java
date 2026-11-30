@@ -37,6 +37,7 @@ public final class Messages {
         logger = plugin.getLogger();
         YamlConfiguration[] pair = YamlFiles.loadWithDefaults(plugin, "messages.yml");
         user = pair[0];
+        ConsoleText.bind(user);
         defaults = pair[1];
         prefix = LEGACY.deserialize(raw("prefix"));
     }

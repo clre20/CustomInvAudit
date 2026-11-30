@@ -49,6 +49,7 @@ public final class CustomInvAudit extends JavaPlugin {
         }, new ThreadPoolExecutor.AbortPolicy());
 
         Items.init(this);
+        clre20.customInvAudit.config.ConsoleText.init(this);
         config.load(this);
         messages.load(this);
 
@@ -77,7 +78,7 @@ public final class CustomInvAudit extends JavaPlugin {
                 if (isEnabled()) Bukkit.getScheduler().runTask(this, () -> sendUpdateResult(Bukkit.getConsoleSender(), r));
             });
         }
-        getLogger().info("CustomInvAudit " + getPluginMeta().getVersion() + " 已啟用");
+        getLogger().info(clre20.customInvAudit.config.ConsoleText.t("enabled", "version", getPluginMeta().getVersion()));
     }
 
     @Override
@@ -117,7 +118,7 @@ public final class CustomInvAudit extends JavaPlugin {
                     if (n != null) knownNames.add(n);
                 }
             } catch (Throwable t) {
-                getLogger().warning("讀取離線玩家清單失敗：" + t);
+                getLogger().warning(clre20.customInvAudit.config.ConsoleText.t("names-load-failed", "reason", t));
             }
         });
     }
@@ -127,7 +128,7 @@ public final class CustomInvAudit extends JavaPlugin {
         try {
             io.execute(r);
         } catch (java.util.concurrent.RejectedExecutionException e) {
-            getLogger().warning("背景工作佇列已滿，略過一項工作");
+            getLogger().warning(clre20.customInvAudit.config.ConsoleText.t("io-queue-full"));
         }
     }
 

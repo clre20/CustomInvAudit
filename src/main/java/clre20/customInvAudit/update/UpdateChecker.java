@@ -42,7 +42,7 @@ public final class UpdateChecker {
         inflight = UpdateLookup.latest(REPO, "CustomInvAudit/" + current)
                 .thenApply(latest -> toResult(latest, current))
                 .exceptionally(t -> {
-                    plugin.getLogger().warning("檢查更新失敗：" + t);
+                    plugin.getLogger().warning(clre20.customInvAudit.config.ConsoleText.t("update-failed", "reason", t));
                     return new Result(Status.FAILED, current, null);
                 })
                 .thenApply(res -> {

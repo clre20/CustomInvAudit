@@ -70,7 +70,7 @@ public final class OfflineDataManager {
             try {
                 Path file = dir == null ? null : dir.resolve(uuid + ".dat");
                 if (file == null || !Files.isRegularFile(file)) throw new LoadException(LoadError.NO_FILE, null);
-                if (Files.size(file) > MAX_FILE_SIZE) throw new IOException("檔案過大");
+                if (Files.size(file) > MAX_FILE_SIZE) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("offline-file-too-large"));
                 Nbt.Compound root;
                 try (InputStream in = Files.newInputStream(file)) {
                     root = Nbt.readCompressed(in);
@@ -81,7 +81,7 @@ public final class OfflineDataManager {
             } catch (LoadException e) {
                 completeOnMain(result, e);
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING, "讀取離線玩家資料失敗 " + uuid, t);
+                plugin.getLogger().log(Level.WARNING, clre20.customInvAudit.config.ConsoleText.t("offline-read-failed", "uuid", uuid), t);
                 completeOnMain(result, new LoadException(LoadError.IO, t));
             }
         }, plugin.io()).exceptionally(t -> {
@@ -146,7 +146,7 @@ public final class OfflineDataManager {
         pendingWrites.put(data.uuid, f);
         f.whenComplete((v, t) -> {
             pendingWrites.remove(data.uuid, f);
-            if (t != null) plugin.getLogger().log(Level.SEVERE, "寫入離線玩家資料失敗 " + data.uuid, t);
+            if (t != null) plugin.getLogger().log(Level.SEVERE, clre20.customInvAudit.config.ConsoleText.t("offline-write-failed", "uuid", data.uuid), t);
         });
         return f;
     }
@@ -154,7 +154,7 @@ public final class OfflineDataManager {
     private byte[] encodeForWrite(OfflineData data) {
         if (!data.dirty || !data.editable || data.discarded) return null;
         if (Bukkit.getPlayer(data.uuid) != null) {
-            plugin.getLogger().warning("玩家 " + data.name + " 已在線，放棄寫入離線修改以免覆蓋即時資料");
+            plugin.getLogger().warning(clre20.customInvAudit.config.ConsoleText.t("offline-player-online", "player", data.name));
             data.discarded = true;
             return null;
         }
@@ -163,13 +163,13 @@ public final class OfflineDataManager {
             data.dirty = false;
             return b;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.SEVERE, "編碼離線玩家資料失敗 " + data.uuid, t);
+            plugin.getLogger().log(Level.SEVERE, clre20.customInvAudit.config.ConsoleText.t("offline-encode-failed", "uuid", data.uuid), t);
             return null;
         }
     }
 
     private void writeFile(Path dir, UUID uuid, byte[] bytes, boolean backup) {
-        if (dir == null) throw new IllegalStateException("找不到玩家資料資料夾");
+        if (dir == null) throw new IllegalStateException(clre20.customInvAudit.config.ConsoleText.t("offline-no-folder"));
         try {
             Path target = dir.resolve(uuid + ".dat");
             Path tmp = dir.resolve(uuid + ".dat.cia-tmp");
@@ -214,7 +214,7 @@ public final class OfflineDataManager {
             write.get(plugin.config().loginWaitSeconds, TimeUnit.SECONDS);
             return true;
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "等待離線資料寫入逾時，暫時拒絕 " + uuid + " 登入", e);
+            plugin.getLogger().log(Level.WARNING, clre20.customInvAudit.config.ConsoleText.t("offline-login-blocked", "uuid", uuid), e);
             return false;
         }
     }
@@ -245,7 +245,7 @@ public final class OfflineDataManager {
             try {
                 writeFile(dir, d.uuid, b, plugin.config().writeBackup);
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.SEVERE, "關服時寫入離線玩家資料失敗 " + d.uuid, t);
+                plugin.getLogger().log(Level.SEVERE, clre20.customInvAudit.config.ConsoleText.t("offline-shutdown-write-failed", "uuid", d.uuid), t);
             }
         }
         for (CompletableFuture<Void> f : new ArrayList<>(pendingWrites.values())) {

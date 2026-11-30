@@ -34,14 +34,14 @@ public final class YamlFiles {
                 }
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "無法讀取預設 " + name, e);
+            plugin.getLogger().log(Level.WARNING, ConsoleText.t("yaml-builtin-unreadable", "file", name), e);
         }
 
         YamlConfiguration user = new YamlConfiguration();
         try {
             user.load(file);
         } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, name + " 格式錯誤，本次改用預設值（原檔不會被覆蓋）", e);
+            plugin.getLogger().log(Level.SEVERE, ConsoleText.t("yaml-broken", "file", name), e);
             return new YamlConfiguration[]{defaults, defaults};
         }
 
@@ -64,9 +64,9 @@ public final class YamlFiles {
         if (changed) {
             try {
                 user.save(file);
-                plugin.getLogger().info(name + " 已自動補齊缺少的項目");
+                plugin.getLogger().info(ConsoleText.t("yaml-filled", "file", name));
             } catch (IOException e) {
-                plugin.getLogger().log(Level.WARNING, "無法寫回 " + name, e);
+                plugin.getLogger().log(Level.WARNING, ConsoleText.t("yaml-save-failed", "file", name), e);
             }
         }
         return new YamlConfiguration[]{user, defaults};

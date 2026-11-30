@@ -40,7 +40,7 @@ public final class Nbt {
 
         @Override
         public int read() throws IOException {
-            if (remaining <= 0) throw new IOException("NBT 資料過大");
+            if (remaining <= 0) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-too-large"));
             int b = super.read();
             if (b >= 0) remaining--;
             return b;
@@ -48,7 +48,7 @@ public final class Nbt {
 
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
-            if (remaining <= 0) throw new IOException("NBT 資料過大");
+            if (remaining <= 0) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-too-large"));
             int n = super.read(b, off, (int) Math.min(len, remaining));
             if (n > 0) remaining -= n;
             return n;
@@ -109,14 +109,14 @@ public final class Nbt {
         try (DataInputStream din = new DataInputStream(new BufferedInputStream(
                 new LimitedInputStream(new GZIPInputStream(in), MAX_UNCOMPRESSED)))) {
             byte type = din.readByte();
-            if (type != COMPOUND) throw new IOException("根標籤不是 Compound");
+            if (type != COMPOUND) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-bad-root"));
             din.readUTF();
             return (Compound) readPayload(din, COMPOUND, 0);
         }
     }
 
     private static Object readPayload(DataInputStream in, byte type, int depth) throws IOException {
-        if (depth > MAX_DEPTH) throw new IOException("NBT 巢狀過深");
+        if (depth > MAX_DEPTH) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-too-deep"));
         switch (type) {
             case BYTE:
                 return in.readByte();
@@ -169,12 +169,12 @@ public final class Nbt {
             case END:
                 return null;
             default:
-                throw new IOException("未知的 NBT 型別 " + type);
+                throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-unknown-type", "type", type));
         }
     }
 
     private static int checkLen(int len) throws IOException {
-        if (len < 0 || len > MAX_ARRAY) throw new IOException("NBT 長度異常 " + len);
+        if (len < 0 || len > MAX_ARRAY) throw new IOException(clre20.customInvAudit.config.ConsoleText.t("nbt-bad-length", "length", len));
         return len;
     }
 
@@ -207,7 +207,7 @@ public final class Nbt {
         if (v instanceof Compound) return COMPOUND;
         if (v instanceof int[]) return INT_ARRAY;
         if (v instanceof long[]) return LONG_ARRAY;
-        throw new IllegalArgumentException("不支援的 NBT 值 " + (v == null ? "null" : v.getClass()));
+        throw new IllegalArgumentException(clre20.customInvAudit.config.ConsoleText.t("nbt-unsupported", "value", v == null ? "null" : v.getClass()));
     }
 
     private static void writePayload(DataOutputStream out, Object v) throws IOException {

@@ -138,7 +138,7 @@ public final class AuditLogger {
                 if (w != null) w.close();
             }
         } catch (IOException ex) {
-            plugin.getLogger().log(Level.WARNING, "寫入修改紀錄失敗", ex);
+            plugin.getLogger().log(Level.WARNING, clre20.customInvAudit.config.ConsoleText.t("audit-write-failed"), ex);
         }
     }
 
@@ -156,7 +156,7 @@ public final class AuditLogger {
                 }
             }
         } catch (IOException ex) {
-            plugin.getLogger().log(Level.WARNING, "清理舊紀錄失敗", ex);
+            plugin.getLogger().log(Level.WARNING, clre20.customInvAudit.config.ConsoleText.t("audit-cleanup-failed"), ex);
         }
     }
 }

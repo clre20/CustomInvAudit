@@ -93,7 +93,7 @@ public final class GuiManager {
             try {
                 ok = gui.tick();
             } catch (Throwable t) {
-                plugin.getLogger().warning("介面刷新失敗：" + t);
+                plugin.getLogger().warning(clre20.customInvAudit.config.ConsoleText.t("gui-refresh-failed", "reason", t));
                 ok = false;
             }
             if (!ok) {
