@@ -2,23 +2,16 @@ package clre20.customInvAudit.update;
 
 import clre20.customInvAudit.CustomInvAudit;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * GitHub Releases 更新檢查。結果快取 10 分鐘、不定時輪詢；同時間只會有一個請求。
+ * GitHub Releases 更新檢查：讀 github.com/&lt;repo&gt;/releases/latest 的轉址（不走 API，不受每小時 60 次限制）。
+ * 結果快取 10 分鐘、不定時輪詢；同時間只會有一個請求。
  */
 public final class UpdateChecker {
 
     public static final String REPO = "clre20/CustomInvAudit";
     private static final long CACHE_MS = 10 * 60 * 1000L;
-    private static final Pattern TAG = Pattern.compile("\"tag_name\"\\s*:\\s*\"([^\"]{1,64})\"");
 
     public enum Status { UPDATE_AVAILABLE, UP_TO_DATE, DEV_BUILD, NO_RELEASE, FAILED }
 
@@ -26,18 +19,12 @@ public final class UpdateChecker {
     }
 
     private final CustomInvAudit plugin;
-    private final HttpClient client;
     private volatile Result cached;
     private volatile long cachedAt;
     private CompletableFuture<Result> inflight;
 
     public UpdateChecker(CustomInvAudit plugin) {
         this.plugin = plugin;
-        this.client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .executor(plugin.io())
-                .build();
     }
 
     public String currentVersion() {
@@ -51,14 +38,9 @@ public final class UpdateChecker {
             return CompletableFuture.completedFuture(r);
         }
         if (inflight != null && !inflight.isDone()) return inflight;
-        HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/" + REPO + "/releases/latest"))
-                .timeout(Duration.ofSeconds(8))
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "CustomInvAudit-UpdateChecker")
-                .GET().build();
         String current = currentVersion();
-        inflight = client.sendAsync(req, HttpResponse.BodyHandlers.ofString())
-                .thenApply(resp -> parse(resp.statusCode(), resp.body(), current))
+        inflight = UpdateLookup.latest(REPO, "CustomInvAudit/" + current)
+                .thenApply(latest -> toResult(latest, current))
                 .exceptionally(t -> {
                     plugin.getLogger().warning("檢查更新失敗：" + t);
                     return new Result(Status.FAILED, current, null);
@@ -78,12 +60,8 @@ public final class UpdateChecker {
         return cached;
     }
 
-    private static Result parse(int code, String body, String current) {
-        if (code == 404) return new Result(Status.NO_RELEASE, current, null);
-        if (code != 200 || body == null) return new Result(Status.FAILED, current, null);
-        Matcher m = TAG.matcher(body);
-        if (!m.find()) return new Result(Status.FAILED, current, null);
-        String latest = strip(m.group(1));
+    private static Result toResult(String latest, String current) {
+        if (latest == null) return new Result(Status.NO_RELEASE, current, null);
         int cmp = compare(strip(current), latest);
         Status s = cmp < 0 ? Status.UPDATE_AVAILABLE : cmp == 0 ? Status.UP_TO_DATE : Status.DEV_BUILD;
         return new Result(s, current, latest);

@@ -44,7 +44,9 @@ public final class PlayerListener implements Listener {
         Player p = e.getPlayer();
         plugin.offline().onPlayerJoinCleanup(p);
         plugin.rememberName(p.getName());
-        if (!plugin.config().notifyOnJoin || !p.hasPermission(Perms.VERSION)) return;
+        // 有 HttpHub 時由它統一提醒，避免重複；關閉檢查更新時也不提醒
+        if (!plugin.config().notifyOnJoin || !plugin.config().checkOnStartup || !p.hasPermission(Perms.VERSION)
+                || plugin.getServer().getPluginManager().isPluginEnabled("HttpHub")) return;
         UUID id = p.getUniqueId();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Player online = Bukkit.getPlayer(id);
