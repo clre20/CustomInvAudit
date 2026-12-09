@@ -2,14 +2,20 @@ package clre20.customInvAudit.gui;
 
 import clre20.customInvAudit.CustomInvAudit;
 import clre20.customInvAudit.config.Messages;
+import clre20.customInvAudit.util.Items;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * 數值修改子選單（只吃左鍵）：-大、-小、目前值、+小、+大、設為最小、直接輸入、設為最大、恢復預設值。
+ * 數值修改子選單（只吃左鍵）：
+ * 第 2 列：-大（混凝土）、-小（玻璃片）、目前值、+小（玻璃片）、+大（混凝土），每顆都預覽「目前 → 套用後」；
+ * 第 3 列：返回、設為最小、直接輸入、設為最大、恢復預設值。
  */
 public final class NumberEditorGui extends SubGui {
 
@@ -18,12 +24,13 @@ public final class NumberEditorGui extends SubGui {
     private final String targetLabel;
 
     public NumberEditorGui(CustomInvAudit plugin, UUID viewer, GuiHolder parent, NumberField field,
-                           Predicate<Player> canEdit, String targetLabel) {
+                           Predicate<Player> canEdit, String targetLabel, String targetName) {
         super(plugin, viewer, parent, () -> field.getter().get() != null);
         this.field = field;
         this.canEdit = canEdit;
         this.targetLabel = targetLabel;
-        create(3, plugin.messages().text("number.title", "name", plugin.messages().text(field.nameKey())));
+        create(3, plugin.messages().text("number.title-target", "name", plugin.messages().text(field.nameKey()),
+                "target", targetName));
     }
 
     @Override
@@ -33,13 +40,19 @@ public final class NumberEditorGui extends SubGui {
         String name = Messages.toPlain(msg.text(field.nameKey()));
         String min = field.format(field.min());
         String max = field.format(field.max().getAsDouble());
-        button(13, item(field.icon(), "number.display", "number.display-lore",
-                "name", name, "value", field.format(cur), "min", min, "max", max), null);
-        stepButton(10, -field.big());
-        stepButton(11, -field.small());
-        stepButton(15, field.small());
-        stepButton(16, field.big());
-        button(20, item(Material.REDSTONE, "number.set-min", null, "value", min), p -> apply(p, field.min()));
+        List<Component> displayLore = new ArrayList<>(msg.lore("number.display-lore", "min", min, "max", max));
+        if (field.defaults() != null) {
+            displayLore.addAll(msg.lore("number.display-default-lore",
+                    "value", field.format(field.clamp(field.defaults().getAsDouble()))));
+        }
+        button(13, Items.make(field.icon(), msg.text("number.display", "name", name, "value", field.format(cur)),
+                displayLore), null);
+        stepButton(10, cur, -field.big(), true);
+        stepButton(11, cur, -field.small(), false);
+        stepButton(15, cur, field.small(), false);
+        stepButton(16, cur, field.big(), true);
+        button(20, item(Material.REDSTONE, "number.set-min", "number.apply-lore", "value", min),
+                p -> apply(p, field.min()));
         button(22, item(Material.WRITABLE_BOOK, "number.input-name", "number.input-lore", "min", min, "max", max), p -> {
             if (!canEdit.test(p)) {
                 msg.send(p, "gui.no-permission-modify");
@@ -47,7 +60,7 @@ public final class NumberEditorGui extends SubGui {
             }
             plugin.numberInput().begin(p, this);
         });
-        button(24, item(Material.GLOWSTONE_DUST, "number.set-max", null, "value", max),
+        button(24, item(Material.GLOWSTONE_DUST, "number.set-max", "number.apply-lore", "value", max),
                 p -> apply(p, field.max().getAsDouble()));
         if (field.defaults() != null) {
             String def = field.format(field.clamp(field.defaults().getAsDouble()));
@@ -97,11 +110,14 @@ public final class NumberEditorGui extends SubGui {
         }
     }
 
-    private void stepButton(int slot, double step) {
+    /** 加減按鈕：大步用混凝土、小步用玻璃片，Lore 預覽「目前 → 套用後」（已夾在範圍內）。 */
+    private void stepButton(int slot, double shown, double step, boolean big) {
         boolean plus = step > 0;
+        Material m = plus ? (big ? Material.LIME_CONCRETE : Material.LIME_STAINED_GLASS_PANE)
+                : (big ? Material.RED_CONCRETE : Material.RED_STAINED_GLASS_PANE);
         String text = field.format(Math.abs(step));
-        button(slot, item(plus ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE,
-                plus ? "number.increase" : "number.decrease", null, "step", text), p -> {
+        button(slot, item(m, plus ? "number.increase" : "number.decrease", "number.step-lore", "step", text,
+                "current", field.format(shown), "after", field.format(field.clamp(shown + step))), p -> {
             Double cur = field.getter().get();
             if (cur != null) apply(p, cur + step);
         });

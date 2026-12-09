@@ -48,10 +48,12 @@ inventory:
   title-offline: "&8{player} 的背包 &7(離線)"
   self: "&c不能用這個指令開自己的背包。"
   help-name: "&e格子說明"
-  help-lore:
-    - "&7第 1~3 列：背包（空格為空白）"
-    - "&7第 4 列：快捷欄（空格為&e黃色&7）"
-    - "&7第 5 列：頭盔、胸甲、護腿、靴子（空格為&b淺藍&7）、副手（&6橘色&7）"
+  layout-help-lore:
+    - "&7第 1 列：頭盔、胸甲、護腿、靴子（空格為&b淺藍&7）"
+    - "&7　　　　、副手（空格為&6橘色&7）"
+    - "&7第 2~4 列：背包（空格為空白）"
+    - "&7第 5 列：快捷欄 1~9（空格為&e黃色&7）"
+    - "&8黑色玻璃&7 = 分隔，不是格子"
     - "&7物品可直接拿放，會同步回玩家"
   # 空格的提示（config 的 gui.slot-placeholders 可關閉）
   divider: " "
@@ -114,11 +116,24 @@ entity:
   info-lore:
     - "&7UUID：&f{uuid}"
   help-name: "&e格子說明"
-  help-lore:
+  layout-help-lore:
     - "&7第 1 列：頭、胸、腿、腳、主手、副手、"
     - "&7　　　　身體（獸鎧）、鞍、手持方塊"
-    - "&7　　　　（玻璃片 = 這種生物沒有此格）"
+    - "&7　　　　&b淺藍&7 = 可放的空格，&8黑色&7 = 不適用"
     - "&7第 2~4 列：生物背包（村民、驢、羊駝…）"
+    - "&7　　　　（空格為空白，&8黑色&7 = 沒有這格）"
+  slot-empty: "&b{slot}（空）"
+  slot-unavailable: "&8{slot}（不適用）"
+  slot-none: "&8（沒有這格）"
+  slot-head: "頭"
+  slot-chest: "胸"
+  slot-legs: "腿"
+  slot-feet: "腳"
+  slot-mainhand: "主手"
+  slot-offhand: "副手"
+  slot-body: "身體（獸鎧）"
+  slot-saddle: "鞍"
+  slot-carried: "手持方塊"
   clear-name: "&c清空裝備與背包"
   clear-lore:
     - "&c&l⚠ 無法復原"
@@ -128,6 +143,8 @@ entity:
 stats:
   title: "&8{player} 的數值"
   entry-name: "&f{name}：&a{value}"
+  entry-range-lore:
+    - "&7範圍：{min} ~ {max}"
   entry-lore:
     - "&e左鍵修改"
 
@@ -142,12 +159,19 @@ field:
   selected-slot: "選取的快捷欄"
 
 number:
-  title: "&8修改：{name}"
+  title-target: "&8修改 {target} 的{name}"
   display: "&f{name}：&a{value}"
   display-lore:
     - "&7範圍：{min} ~ {max}"
+  display-default-lore:
+    - "&7預設值：&f{value}"
   increase: "&a+{step}"
   decrease: "&c-{step}"
+  step-lore:
+    - "&7{current} &8→ &f{after}"
+    - "&e左鍵套用"
+  apply-lore:
+    - "&e左鍵套用"
   set-min: "&c設為最小（{value}）"
   set-max: "&a設為最大（{value}）"
   input-name: "&e直接輸入"

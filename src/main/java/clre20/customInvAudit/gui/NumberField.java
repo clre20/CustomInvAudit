@@ -27,8 +27,17 @@ public record NumberField(String nameKey, Material icon, boolean integer, double
         return new NumberField(nameKey, icon, integer, min, max, small, big, getter, setter, value);
     }
 
+    /** 整數欄位顯示整數；小數欄位最多兩位，去掉多餘的 0（20.00 → 20、0.50 → 0.5）。 */
     public String format(double v) {
-        return integer ? String.valueOf((long) Math.round(v)) : String.format(java.util.Locale.ROOT, "%.2f", v);
+        if (integer) return String.valueOf((long) Math.round(v));
+        String s = String.format(java.util.Locale.ROOT, "%.2f", v);
+        if (s.indexOf('.') >= 0) {
+            int end = s.length();
+            while (s.charAt(end - 1) == '0') end--;
+            if (s.charAt(end - 1) == '.') end--;
+            s = s.substring(0, end);
+        }
+        return s.equals("-0") ? "0" : s;
     }
 
     public double clamp(double v) {

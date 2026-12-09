@@ -16,10 +16,11 @@ import org.bukkit.inventory.ItemStack;
 import java.util.UUID;
 
 /**
- * 玩家背包（54 格）：
- * 0~26 背包、27~35 快捷欄、36 頭盔 37 胸甲 38 護腿 39 靴子、40 分隔、41 副手、42~43 分隔、44 說明；
- * 最下排為功能按鈕。
- * 空的快捷欄、裝備欄、副手顯示不同顏色的提示格（config 的 gui.slot-placeholders），背包空格保持空白，一眼就能分出欄位。
+ * 玩家背包（54 格），由上到下和原版背包畫面同順序：
+ * 第 1 列：0 頭盔 1 胸甲 2 護腿 3 靴子、4 分隔、5 副手、6~7 分隔、8 說明；
+ * 第 2~4 列（9~35）：背包；第 5 列（36~44）：快捷欄 1~9；第 6 列：功能按鈕。
+ * 空的快捷欄、裝備欄、副手顯示不同顏色的提示格（config 的 gui.slot-placeholders）；
+ * 背包空格保持空白，才能照原版用 Shift 或拖曳把物品放進去。
  */
 public final class PlayerInventoryGui extends MirrorGui {
 
@@ -27,10 +28,10 @@ public final class PlayerInventoryGui extends MirrorGui {
     private static final String[] EQUIPMENT = {"helmet", "chestplate", "leggings", "boots", "offhand"};
 
     static {
-        for (int i = 0; i < 9; i++) LAYOUT[i] = 27 + i;
-        for (int i = 9; i < 36; i++) LAYOUT[i] = i - 9;
-        for (int i = 36; i < 40; i++) LAYOUT[i] = i;
-        LAYOUT[40] = 41;
+        for (int i = 0; i < 9; i++) LAYOUT[i] = 36 + i;
+        for (int i = 9; i < 36; i++) LAYOUT[i] = i;
+        for (int i = 36; i < 40; i++) LAYOUT[i] = i - 36;
+        LAYOUT[40] = 5;
     }
 
     private final PlayerTarget target;
@@ -100,10 +101,10 @@ public final class PlayerInventoryGui extends MirrorGui {
     @Override
     protected void renderButtons() {
         ItemStack divider = item(Material.BLACK_STAINED_GLASS_PANE, "inventory.divider", null);
-        inventory.setItem(40, divider);
-        inventory.setItem(42, divider.clone());
-        inventory.setItem(43, divider.clone());
-        button(44, item(Material.OAK_SIGN, "inventory.help-name", "inventory.help-lore"), null);
+        inventory.setItem(4, divider);
+        inventory.setItem(6, divider.clone());
+        inventory.setItem(7, divider.clone());
+        button(8, item(Material.OAK_SIGN, "inventory.help-name", "inventory.layout-help-lore"), null);
 
         button(45, item(Material.APPLE, "inventory.stats-name", "inventory.stats-lore"),
                 p -> openLater(p, PlayerMenus.statsMenu(plugin, p, this, target)));
@@ -131,7 +132,8 @@ public final class PlayerInventoryGui extends MirrorGui {
             });
         }
         button(49, target.head(plugin), null);
-        button(50, item(Material.LAVA_BUCKET, "inventory.clear-name", "inventory.clear-lore"), p -> {
+        inventory.setItem(50, filler());
+        button(51, item(Material.LAVA_BUCKET, "inventory.clear-name", "inventory.clear-lore"), p -> {
             if (!canModify(p)) {
                 msg.send(p, "gui.no-permission-modify");
                 return;
@@ -139,8 +141,7 @@ public final class PlayerInventoryGui extends MirrorGui {
             openLater(p, new ConfirmGui(plugin, p.getUniqueId(), this, target::valid, "confirm.clear-inventory",
                     who -> clearAll(who), "player", target.name));
         });
-        button(51, item(Material.SUNFLOWER, "gui.refresh", null), p -> render());
-        inventory.setItem(52, filler());
+        button(52, item(Material.SUNFLOWER, "gui.refresh", null), p -> render());
         button(53, item(Material.BARRIER, "gui.close", null), this::closeLater);
     }
 

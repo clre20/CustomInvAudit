@@ -4,6 +4,7 @@ import clre20.customInvAudit.CustomInvAudit;
 import clre20.customInvAudit.config.Messages;
 import clre20.customInvAudit.util.Items;
 import clre20.customInvAudit.util.Perms;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -21,18 +22,27 @@ public final class PlayerMenus {
     private PlayerMenus() {
     }
 
+    /** 數值項目的 Lore：範圍 + 操作提示。 */
+    public static List<Component> entryLore(Messages msg, NumberField f) {
+        List<Component> lore = new ArrayList<>(msg.lore("stats.entry-range-lore",
+                "min", f.format(f.min()), "max", f.format(f.max().getAsDouble())));
+        lore.addAll(msg.lore("stats.entry-lore"));
+        return lore;
+    }
+
     /** 把數值欄位清單做成選單項目。 */
     public static List<MenuGui.Entry> numberEntries(CustomInvAudit plugin, GuiHolder self, List<NumberField> fields,
-                                                    Predicate<Player> canEdit, String targetLabel) {
+                                                    Predicate<Player> canEdit, String targetLabel,
+                                                    String targetName) {
         Messages msg = plugin.messages();
         List<MenuGui.Entry> list = new ArrayList<>();
         for (NumberField f : fields) {
             list.add(new MenuGui.Entry(() -> {
                 Double v = f.getter().get();
                 return Items.make(f.icon(), msg.text("stats.entry-name", "name", msg.text(f.nameKey()),
-                        "value", v == null ? "-" : f.format(v)), msg.lore("stats.entry-lore"));
+                        "value", v == null ? "-" : f.format(v)), entryLore(msg, f));
             }, p -> {
-                GuiHolder editor = new NumberEditorGui(plugin, p.getUniqueId(), self, f, canEdit, targetLabel);
+                GuiHolder editor = new NumberEditorGui(plugin, p.getUniqueId(), self, f, canEdit, targetLabel, targetName);
                 self.openLater(p, editor);
             }));
         }
@@ -45,7 +55,7 @@ public final class PlayerMenus {
         MenuGui[] holder = new MenuGui[1];
         holder[0] = new MenuGui(plugin, viewer.getUniqueId(), parent, t::valid,
                 plugin.messages().text("stats.title", "player", t.name),
-                () -> numberEntries(plugin, holder[0], fields, t.statsEditable(plugin), label));
+                () -> numberEntries(plugin, holder[0], fields, t.statsEditable(plugin), label, t.name));
         return holder[0];
     }
 

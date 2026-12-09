@@ -5,6 +5,7 @@ import clre20.customInvAudit.config.Messages;
 import clre20.customInvAudit.gui.ChoiceGui;
 import clre20.customInvAudit.gui.GuiHolder;
 import clre20.customInvAudit.gui.NumberEditorGui;
+import clre20.customInvAudit.gui.PlayerMenus;
 import clre20.customInvAudit.gui.NumberField;
 import clre20.customInvAudit.util.Items;
 import io.papermc.paper.registry.RegistryAccess;
@@ -47,13 +48,16 @@ public final class EntityProps {
     private final UUID entityId;
     private final Predicate<Player> canEdit;
     private final String targetLabel;
+    private final String targetName;
 
-    public EntityProps(CustomInvAudit plugin, UUID entityId, Predicate<Player> canEdit, String targetLabel) {
+    public EntityProps(CustomInvAudit plugin, UUID entityId, Predicate<Player> canEdit, String targetLabel,
+                       String targetName) {
         this.plugin = plugin;
         this.msg = plugin.messages();
         this.entityId = entityId;
         this.canEdit = canEdit;
         this.targetLabel = targetLabel;
+        this.targetName = targetName;
     }
 
     private LivingEntity resolve() {
@@ -120,12 +124,13 @@ public final class EntityProps {
             public ItemStack icon(LivingEntity e) {
                 Double v = field.getter().get();
                 return Items.make(field.icon(), msg.text("stats.entry-name", "name", msg.text(field.nameKey()),
-                        "value", v == null ? "-" : field.format(v)), msg.lore("stats.entry-lore"));
+                        "value", v == null ? "-" : field.format(v)), PlayerMenus.entryLore(msg, field));
             }
 
             @Override
             public void click(Player p, LivingEntity e, GuiHolder gui) {
-                gui.openLater(p, new NumberEditorGui(plugin, p.getUniqueId(), gui, field, canEdit, targetLabel));
+                gui.openLater(p, new NumberEditorGui(plugin, p.getUniqueId(), gui, field, canEdit, targetLabel,
+                        targetName));
             }
         };
     }
